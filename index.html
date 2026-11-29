@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>Los Palmas 3D — Open World Sandbox</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body data-style="normal">
+  <canvas id="game-canvas"></canvas>
+
+  <div id="boot-loader">
+    <div class="boot-box">
+      <div class="boot-spinner"></div>
+      <div class="boot-title">LOS PALMAS 3D</div>
+      <div id="boot-status">Генерация острова и города...</div>
+      <div id="boot-error" class="hidden"></div>
+    </div>
+  </div>
+
+  <div id="style-filter"></div>
+  <div id="damage-flash"></div>
+  <div id="sniper-scope" class="hidden">
+    <div class="scope-v"></div>
+    <div class="scope-h"></div>
+    <div class="scope-ring"></div>
+  </div>
+
+  <div id="world-prompt" class="hidden">
+    <div id="world-prompt-title">Седан</div>
+    <div class="world-prompt-btns">
+      <button id="ctx-btn-e" type="button" class="ctx-btn hidden">
+        <span class="key-badge">E</span>
+        <span id="ctx-text-e">Сесть</span>
+      </button>
+      <button id="ctx-btn-f" type="button" class="ctx-btn ctx-danger hidden">
+        <span class="key-badge">F</span>
+        <span id="ctx-text-f">Выбросить водителя</span>
+      </button>
+    </div>
+    <div class="world-prompt-arrow"></div>
+  </div>
+
+  <div id="hud">
+    <div id="top-left">
+      <div id="minimap-wrap">
+        <canvas id="minimap" width="160" height="160"></canvas>
+        <div id="minimap-north">N</div>
+      </div>
+      <div id="loc-bar">
+        <span id="district-label">Даунтаун</span>
+        <span id="time-label">13:30</span>
+      </div>
+      <div id="wanted-stars" aria-label="Уровень розыска">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+    </div>
+
+    <div id="top-right">
+      <div id="top-buttons">
+        <span id="fps-counter">60 FPS</span>
+        <button id="btn-cam-top" type="button" class="icon-btn" title="Вид 3-е / 1-е лицо (C)">3P</button>
+        <button id="btn-spec-top" type="button" class="icon-btn" title="Наблюдатель (V)">✈</button>
+        <button id="btn-help-top" type="button" class="icon-btn" title="Управление (H)">?</button>
+        <button id="btn-settings" type="button" class="icon-btn" title="Настройки (Esc)">⚙</button>
+      </div>
+
+      <div id="status-card">
+        <div class="stat-row">
+          <span class="stat-lbl">HP</span>
+          <div class="bar-bg"><div id="hp-bar" class="bar-fill hp-fill"></div></div>
+          <span id="hp-text">100</span>
+        </div>
+        <div id="weapon-hud">
+          <div class="weap-top">
+            <span id="weapon-name">Без оружия</span>
+            <span id="weapon-ammo"></span>
+          </div>
+          <div id="reload-wrap" class="bar-bg hidden">
+            <div id="reload-bar" class="bar-fill accent-fill"></div>
+          </div>
+          <div id="weapon-slots">
+            <button type="button" class="w-slot active" data-slot="0" title="Убрать (Q)">Q</button>
+            <button type="button" class="w-slot" data-slot="1" title="Пистолет">1</button>
+            <button type="button" class="w-slot" data-slot="2" title="ПП">2</button>
+            <button type="button" class="w-slot" data-slot="3" title="Дробовик">3</button>
+            <button type="button" class="w-slot" data-slot="4" title="Автомат">4</button>
+            <button type="button" class="w-slot" data-slot="5" title="Снайперка">5</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="crosshair" class="hidden">
+      <div class="ch-dot"></div>
+      <div class="ch-line ch-t"></div>
+      <div class="ch-line ch-b"></div>
+      <div class="ch-line ch-l"></div>
+      <div class="ch-line ch-r"></div>
+    </div>
+    <div id="hitmarker" class="hidden">✕</div>
+
+    <div id="toast" class="hidden"></div>
+
+    <div id="bottom-center">
+      <div id="hack-wrap" class="hidden">
+        <div id="hack-label">Взлом замка...</div>
+        <div class="bar-bg"><div id="hack-bar" class="bar-fill warn-fill"></div></div>
+      </div>
+
+      <div id="vehicle-hud" class="hidden">
+        <div class="veh-main">
+          <div class="veh-speed-box">
+            <span id="veh-speed">0</span>
+            <small>КМ/Ч</small>
+          </div>
+          <div class="veh-info">
+            <div class="veh-head">
+              <span id="veh-name">Седан</span>
+              <span id="veh-radio">Радио: Выкл</span>
+            </div>
+            <div class="bar-bg"><div id="veh-hp-bar" class="bar-fill veh-fill"></div></div>
+            <div class="veh-keys">R — радио · G — сигнал · Space — ручник · E — выйти</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="spectator-hud" class="hidden">
+        <strong>НАБЛЮДАТЕЛЬ</strong> · WASD полёт · Space/Ctrl высота · Shift ускорение · Колёсико скорость (<span id="spec-speed-val">45</span>) · V выход
+      </div>
+    </div>
+
+    <div id="lock-banner" class="hidden">Кликни по экрану для захвата мыши · Esc — настройки</div>
+  </div>
+
+  <div id="mobile-controls" class="hidden">
+    <div id="touch-move-zone">
+      <div id="joy-base" class="hidden">
+        <div id="joy-stick"></div>
+      </div>
+    </div>
+    <div id="touch-look-zone"></div>
+
+    <div id="mobile-foot-controls">
+      <div class="m-right-foot">
+        <button id="m-fire" type="button" class="m-btn m-btn-lg m-accent hidden">ОГОНЬ</button>
+        <button id="m-aim" type="button" class="m-btn hidden">ПРИЦЕЛ</button>
+        <button id="m-jump" type="button" class="m-btn m-btn-lg">ПРЫЖОК</button>
+        <button id="m-sprint" type="button" class="m-btn">БЕГ</button>
+        <button id="m-reload" type="button" class="m-btn hidden">ПЕРЕЗ.</button>
+        <button id="m-weap" type="button" class="m-btn m-blue">ОРУЖИЕ</button>
+      </div>
+    </div>
+
+    <div id="mobile-car-controls" class="hidden">
+      <div class="m-car-left">
+        <button id="m-left" type="button" class="m-btn m-btn-steer">◀</button>
+        <button id="m-right" type="button" class="m-btn m-btn-steer">▶</button>
+      </div>
+      <div class="m-car-right">
+        <div class="m-car-top-row">
+          <button id="m-exit" type="button" class="m-btn m-danger">ВЫЙТИ</button>
+          <button id="m-horn" type="button" class="m-btn">СИГНАЛ</button>
+          <button id="m-radio" type="button" class="m-btn m-blue">РАДИО</button>
+        </div>
+        <div class="m-car-pedals">
+          <button id="m-handbrake" type="button" class="m-btn m-warn">РУЧНИК</button>
+          <button id="m-brake" type="button" class="m-btn m-btn-pedal m-danger">ТОРМОЗ</button>
+          <button id="m-gas" type="button" class="m-btn m-btn-pedal m-accent">ГАЗ</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mobile-spec-controls" class="hidden">
+      <button id="m-spec-up" type="button" class="m-btn">ВВЕРХ</button>
+      <button id="m-spec-down" type="button" class="m-btn">ВНИЗ</button>
+      <button id="m-spec-boost" type="button" class="m-btn m-accent">УСКОР.</button>
+      <button id="m-spec-exit" type="button" class="m-btn m-danger">ВЫХОД</button>
+    </div>
+  </div>
+
+  <div id="wasted-overlay" class="hidden">
+    <div class="wasted-title">ВЫ ПОГИБЛИ</div>
+    <div class="wasted-sub">Возрождение в ближайшем районе...</div>
+  </div>
+
+  <div id="help-modal" class="modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h1>LOS PALMAS 3D</h1>
+        <span class="tag">OPEN WORLD</span>
+      </div>
+      <div class="controls-grid">
+        <div class="ctrl-col">
+          <h3>Пешком</h3>
+          <ul>
+            <li><b>WASD</b> — ходьба · <b>Shift</b> — бег · <b>Пробел</b> — прыжок</li>
+            <li><b>Мышь</b> — обзор · <b>Колёсико</b> — зум камеры</li>
+            <li><b>1–5</b> — оружие · <b>Q</b> — убрать · <b>R</b> — перезарядка</li>
+            <li><b>ЛКМ</b> — выстрел · <b>ПКМ</b> — прицел</li>
+            <li><b>E</b> — сесть / взломать · <b>F</b> — выбросить водителя</li>
+          </ul>
+        </div>
+        <div class="ctrl-col">
+          <h3>Машина и режимы</h3>
+          <ul>
+            <li><b>WASD</b> — газ, тормоз, руль · <b>Пробел</b> — ручник</li>
+            <li><b>E</b> — выйти · <b>R</b> — радио · <b>G</b> — сигнал</li>
+            <li><b>C</b> — вид от 3-го / 1-го лица (и в машине)</li>
+            <li><b>V</b> — свободный полёт камеры (наблюдатель)</li>
+            <li><b>Esc</b> — настройки · <b>H</b> — эта справка</li>
+          </ul>
+        </div>
+      </div>
+      <p class="mobile-note">На телефоне: левая половина экрана — джойстик, правая — вращение камеры (работают одновременно). Кнопки авто появляются только внутри машины.</p>
+      <div class="modal-actions">
+        <button id="btn-play" type="button" class="primary-btn">ИГРАТЬ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-card settings-card">
+      <div class="modal-head">
+        <h2>Настройки</h2>
+        <button id="btn-close-settings" type="button" class="icon-btn">✕</button>
+      </div>
+
+      <div class="settings-list">
+        <label class="set-row">
+          <span>Качество графики</span>
+          <select id="set-quality">
+            <option value="low">Низкое</option>
+            <option value="medium">Среднее</option>
+            <option value="high" selected>Высокое</option>
+          </select>
+        </label>
+
+        <label class="set-row">
+          <span>Дальность прорисовки: <b id="val-draw">380</b> м</span>
+          <input id="set-draw" type="range" min="160" max="650" step="10" value="380" />
+        </label>
+
+        <label class="set-row">
+          <span>Машин в городе: <b id="val-vehicles">120</b></span>
+          <input id="set-vehicles" type="range" min="20" max="300" step="10" value="120" />
+        </label>
+
+        <label class="set-row">
+          <span>Прохожих: <b id="val-npcs">140</b></span>
+          <input id="set-npcs" type="range" min="20" max="300" step="10" value="140" />
+        </label>
+
+        <label class="set-row">
+          <span>Чувствительность камеры: <b id="val-sens">1.0</b></span>
+          <input id="set-sens" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+        </label>
+
+        <label class="set-row">
+          <span>Громкость: <b id="val-vol">70</b>%</span>
+          <input id="set-vol" type="range" min="0" max="100" step="5" value="70" />
+        </label>
+
+        <label class="set-row">
+          <span>Время суток: <b id="val-time">13:30</b></span>
+          <input id="set-time" type="range" min="0" max="24" step="0.1" value="13.5" />
+        </label>
+
+        <label class="set-row">
+          <span>Скорость времени</span>
+          <select id="set-time-speed">
+            <option value="0">Остановлено (0x)</option>
+            <option value="0.5">Медленно (0.5x)</option>
+            <option value="1" selected>Обычная (1x)</option>
+            <option value="3">Быстро (3x)</option>
+            <option value="10">Очень быстро (10x)</option>
+          </select>
+        </label>
+
+        <label class="set-row">
+          <span>Погода</span>
+          <select id="set-weather">
+            <option value="clear" selected>Ясно</option>
+            <option value="rain">Дождь</option>
+            <option value="fog">Туман</option>
+            <option value="storm">Гроза</option>
+          </select>
+        </label>
+
+        <label class="set-row">
+          <span>Стиль оформления</span>
+          <select id="set-style">
+            <option value="normal" selected>Обычный</option>
+            <option value="neon">Неон (Киберпанк)</option>
+            <option value="sunset">Закат</option>
+            <option value="retrowave">Ретро-волна</option>
+            <option value="noir">Чёрно-белый нуар</option>
+          </select>
+        </label>
+
+        <label class="set-row">
+          <span>Радио в машине</span>
+          <select id="set-radio">
+            <option value="0">Выключено</option>
+            <option value="1" selected>Palm FM (Синтвейв)</option>
+            <option value="2">Sunset Beats (Хип-хоп)</option>
+            <option value="3">Coastline Lo-Fi</option>
+            <option value="4">Nightdrive Electro</option>
+          </select>
+        </label>
+
+        <label class="set-row">
+          <span>Сенсорные кнопки</span>
+          <select id="set-touch">
+            <option value="auto" selected>Авто</option>
+            <option value="on">Всегда показывать</option>
+            <option value="off">Скрыть</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="modal-actions settings-actions">
+        <button id="btn-resume" type="button" class="primary-btn">ПРОДОЛЖИТЬ</button>
+        <button id="btn-respawn" type="button" class="sec-btn">СБРОС ПОЗИЦИИ</button>
+        <button id="btn-open-help" type="button" class="sec-btn">УПРАВЛЕНИЕ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (location.protocol === 'file:') {
+      const err = document.getElementById('boot-error');
+      err.classList.remove('hidden');
+      err.textContent = 'Откройте игру через GitHub Pages или локальный сервер (браузеры блокируют ES-модули при открытии через file://).';
+    }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
